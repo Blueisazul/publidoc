@@ -1,5 +1,5 @@
 ---
 name: Search
 description: ''
-order: 1
+order: 5
 ---
