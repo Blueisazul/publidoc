@@ -1,7 +1,7 @@
 # AUTONOMOUS_DEVELOPMENT_PROTOCOL.md — Protocolo Permanente de Desarrollo Autónomo
 
 **Proyecto:** Public Document Hub (`Blueisazul/publidoc`)  
-**Versión:** 1.1 (actualizada en el bloque PD-06)  
+**Versión:** 2.0 (actualizada en el bloque PD-07 — autorización permanente de publicación ordinaria)
 **Modelo operativo:** Dirección estratégica (OpenAI + Propietario) · Ejecución autónoma (Antigravity App)  
 **Filosofía:** OSS First · Bajo coste · Portabilidad · Estático puro · Cero mutaciones de contenido real  
 
@@ -24,7 +24,8 @@ El agente autónomo opera bajo el principio de **máxima autonomía técnica den
 - Crear fixtures aislados en `tests/fixtures/` y ejecutar pruebas en entornos temporales (`os.tmpdir()`).
 - Ejecutar validaciones secuenciales (`npm ci`, `npm test`, `npm run build`, `npm audit`, `git diff --check`).
 - Realizar peticiones HTTP públicas de solo lectura (`GET`/`HEAD`) para verificación de producción o servidores locales.
-- Crear commits locales pequeños, coherentes y validados (sin `push` ni despliegue automático salvo autorización expresa del bloque).
+- Crear commits locales pequeños, coherentes y validados.
+- Ejecutar `git push origin main` ordinario (nunca `--force`) y sus despliegues automáticos asociados **cuando se superen al 100% todos los criterios de aceptación, pruebas y validaciones secuenciales** bajo los activadores autorizados (`[EJECUTAR_SIGUIENTE_BLOQUE]`, `[CORREGIR_ERRORES]`, `[CONTINUAR_ROADMAP]`), seguido de verificación obligatoria en ambos dominios públicos y rollback no destructivo mediante `git revert` si se detectara una regresión.
 
 ---
 
@@ -32,7 +33,7 @@ El agente autónomo opera bajo el principio de **máxima autonomía técnica den
 
 - **Nunca** modificar, crear ni eliminar documentos reales (`src/content/docs/`), categorías reales (`src/content/categories/`) o medios subidos (`public/uploads/`), salvo instrucción explícita y directa sobre un archivo concreto.
 - **Nunca** ejecutar `git reset --hard`, `git clean -fd`, `git push --force`, ni reescribir historial remoto.
-- **Nunca** ejecutar `git push` a `main` ni despliegues en producción (`vercel --prod`, `wrangler deploy`) salvo que el bloque incluya autorización explícita y controles de rollback.
+- **Nunca** ejecutar `git push` sin haber superado las pruebas secuenciales, el build, la auditoría de `src/content/` y sin un procedimiento de rollback documentado; ni ejecutar `wrangler deploy` ni cambios en paneles de Cloudflare/Vercel/GitHub sin autorización específica.
 - **Nunca** leer, exponer, modificar ni versionar secretos, tokens OAuth, claves API ni variables de Cloudflare/Vercel/GitHub.
 - **Nunca** introducir servicios de pago, APIs comerciales obligatorias ni backends tradicionales sin aprobación expresa.
 - **Nunca** cambiar la arquitectura base (`output: 'static'`, SSOT en Git, paridad binaria de `/d/[id]/raw.md`) sin decisión estratégica aprobada.
@@ -92,7 +93,7 @@ Antes de instalar cualquier dependencia npm:
 ## 8. Gestión de Despliegues, Publicación Controlada y Datos Reales
 
 - Los despliegues a producción ocurren mediante integración con `main` (Vercel en `/` y, mientras permanezca activo, GitHub Pages en `/publidoc/`). Todo cambio de rutas, scripts, CSP o descubrimiento debe validarse en ambos `BASE_PATH` antes de publicar.
-- **Publicación controlada:** Ningún bloque autónomo ejecuta `git push` a `main` ni despliega a producción sin autorización explícita vigente para esa publicación. Tras una publicación autorizada, es obligatorio verificar ambos dominios públicos por HTTP de solo lectura y documentar un procedimiento de rollback (`git revert` sin `force push` + promoción previa en Vercel).
+- **Publicación ordinaria autorizada:** Bajo autorización permanente vigente (PD-07), los activadores `[EJECUTAR_SIGUIENTE_BLOQUE]`, `[CORREGIR_ERRORES]` y `[CONTINUAR_ROADMAP]` pueden ejecutar `git push origin main` ordinario una vez superados todos los criterios de aceptación (validación secuencial aprobada, 0 mutaciones en `src/content/`, 0 regresiones XSS). Tras el `push`, es obligatorio verificar ambos dominios públicos por HTTP de solo lectura y, ante cualquier regresión significativa, ejecutar rollback seguro mediante `git revert` sin `--force` (sin revertir commits editoriales del CMS).
 - Los documentos reales en `src/content/docs/` y `src/content/categories/` son datos del usuario y se tratan como **solo lectura** durante el desarrollo de código.
 
 ---
@@ -141,8 +142,8 @@ Los siguientes activadores permiten iniciar sesiones autónomas de forma predeci
 
 | Activador | Propósito | Alcance autorizado |
 |---|---|---|
-| `[EJECUTAR_SIGUIENTE_BLOQUE]` | Ejecutar el siguiente bloque recomendado en el último informe `PD-XX.md` | Sincronización segura, implementación, pruebas, validación integral, commits locales e informe `PD-(XX+1).md` (sin push/deploy) |
-| `[AUDITAR_ESTADO_ACTUAL]` | Realizar diagnóstico no destructivo de código, Git, seguridad, pruebas y producción | Solo lectura, validaciones secuenciales, peticiones HTTP públicas e informe de auditoría (0 cambios en código) |
-| `[CORREGIR_ERRORES]` | Resolver fallos concretos de compilación, pruebas, seguridad o enlaces | Diagnóstico de causa raíz, corrección mínima reversible, pruebas de regresión y validación integral |
-| `[CONTINUAR_ROADMAP]` | Avanzar secuencialmente en los hitos priorizados y aprobados del roadmap | Ejecución bloque por bloque respetando criterios de aceptación y condiciones de detención |
+| `[EJECUTAR_SIGUIENTE_BLOQUE]` | Ejecutar el siguiente bloque recomendado en el último informe `PD-XX.md` | Sincronización segura, implementación, pruebas, validación integral, commits, `git push origin main` ordinario validado, verificación en producción e informe `PD-(XX+1).md` |
+| `[AUDITAR_ESTADO_ACTUAL]` | Realizar diagnóstico no destructivo de código, Git, seguridad, pruebas y producción | Solo lectura, validaciones secuenciales, peticiones HTTP públicas e informe de auditoría (0 cambios en código, sin push) |
+| `[CORREGIR_ERRORES]` | Resolver fallos concretos de compilación, pruebas, seguridad o enlaces | Diagnóstico de causa raíz, corrección mínima reversible, pruebas de regresión, validación integral, `git push origin main` ordinario validado y verificación en producción |
+| `[CONTINUAR_ROADMAP]` | Avanzar secuencialmente en los hitos priorizados y aprobados del roadmap | Ejecución bloque por bloque con publicación ordinaria validada respetando criterios de aceptación y condiciones de detención |
 | `[CONSOLIDAR_DOCUMENTACIÓN]` | Actualizar `README.md`, protocolos, arquitectura e informes técnicos | Edición de documentación y verificación de enlaces/ejemplos sin modificar lógica de negocio ni `src/content/` |
