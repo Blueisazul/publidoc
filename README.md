@@ -8,7 +8,7 @@ Plataforma web estática, ligera y Open Source para almacenar, administrar, orga
 
 - **Generador estático:** [Astro](https://astro.build/) (`output: 'static'`, procesador Markdown nativo **Sätteri**).
 - **Fuente de verdad (SSOT):** Repositorio GitHub (`src/content/docs/` y `src/content/categories/`). Sin base de datos ni backend tradicional.
-- **Administración editorial:** Sveltia CMS SPA (`public/admin/`, versión fijada `@sveltia/cms@0.266.0` con SRI SHA-384) autenticado vía Cloudflare Worker OAuth (`worker/`).
+- **Administración editorial:** Sveltia CMS SPA autoalojado localmente (`public/admin/vendor/sveltia-cms.js`, versión fijada `0.266.0`, licencia MIT, verificada por SHA-384) sin dependencia en tiempo de ejecución de `unpkg.com`, autenticado vía Cloudflare Worker OAuth (`worker/`).
 - **Búsqueda y filtrado:** JavaScript vanilla en cliente (`public/js/home-filters.js`) sobre el DOM estático, sin dependencias ni servicios SaaS.
 - **Descubrimiento nativo:** Endpoints estáticos en build-time para `/robots.txt`, `/sitemap.xml` y `/llms.txt`.
 
@@ -49,9 +49,13 @@ Las suites de pruebas (`tests/`) se ejecutan en workspaces temporales aislados (
 
 ---
 
-## 5. Administración editorial (Sveltia CMS) y Categorías
+## 5. Administración editorial (Sveltia CMS autoalojado) y Categorías
 
-- **Panel:** `/admin/` (configurado en `public/admin/config.yml`).
+- **Panel:** `/admin/` (configurado en `public/admin/config.yml`, cargando `./vendor/sveltia-cms.js` de forma relativa para compatibilidad con `/` y `/publidoc/`).
+- **Verificación y actualización de Sveltia CMS:**
+  - Verificar integridad local: `npm run cms:verify` (comprueba el hash SHA-384 de `public/admin/vendor/sveltia-cms.js` y la presencia de `LICENSE.sveltia-cms.txt`).
+  - Actualizar versión: editar `SVELTIA_VERSION` y `EXPECTED_SHA384` en `scripts/sync-sveltia-cms.mjs` (y `tests/phase3-sveltia-lifecycle.test.mjs`), ejecutar `npm run cms:sync` y validar con `npm test && npm run build`.
+- **Dependencias externas que permanecen en `/admin/`:** API de GitHub (almacenamiento SSOT) y Cloudflare Worker OAuth (`autumn-silence-2cb3.sabinorthr.workers.dev`) para el intercambio de token. No existe dependencia de CDN para cargar el CMS.
 - **Identificadores inmutables:** Cada documento recibe un `UUID v4` no editable (`slug.template: "{{uuid}}"`, `editable: false`), garantizando que editar el título nunca rompe la URL pública.
 - **Categorías:** Colección administrable en `src/content/categories/*.md` (`name`, `description`, `order`). Cada documento tiene **exactamente una categoría obligatoria** (sin tags libres). Si una categoría en uso se elimina, la portada agrupa automáticamente los documentos huérfanos en **Otros documentos** sin ocultarlos.
 
@@ -78,7 +82,7 @@ Las suites de pruebas (`tests/`) se ejecutan en workspaces temporales aislados (
 - **Defensa en profundidad (CSP y SRI):**
   - `<meta http-equiv="Content-Security-Policy">` (`script-src 'self'`, 0 scripts inline) en portada y documentos, efectiva tanto en **GitHub Pages** como en **Vercel**.
   - Cabeceras HTTP adicionales en `vercel.json` (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `CSP`).
-  - Hash SRI SHA-384 en `public/admin/index.html` para `@sveltia/cms@0.266.0`.
+  - Autoalojamiento local de Sveltia CMS (`public/admin/vendor/sveltia-cms.js`) con verificación SHA-384 en `npm run cms:verify` y `npm test` (eliminada la dependencia CDN de `unpkg.com`).
 
 ---
 

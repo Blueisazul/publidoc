@@ -16,7 +16,9 @@
     "test:phase2": "node tests/phase2-validation.test.mjs",
     "test:phase3": "node tests/phase3-sveltia-lifecycle.test.mjs",
     "test:phase5": "node tests/phase5-categories.test.mjs",
-    "test:security": "node tests/security-and-discovery.test.mjs"
+    "test:security": "node tests/security-and-discovery.test.mjs",
+    "cms:verify": "node scripts/sync-sveltia-cms.mjs --verify",
+    "cms:sync": "node scripts/sync-sveltia-cms.mjs --download"
   },
   "keywords": [
     "documentation",

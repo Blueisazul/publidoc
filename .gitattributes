@@ -6,3 +6,4 @@
 *.astro text eol=lf
 *.ts text eol=lf
 *.mjs text eol=lf
+public/admin/vendor/sveltia-cms.js binary
