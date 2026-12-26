@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Public Document Hub - Public and permanent documentation repository with AI/ChatGPT compatibility",
   "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
@@ -25,7 +28,7 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "astro": "^7.4.12",
+    "astro": "^7.5.3",
     "hast-util-sanitize": "^5.0.2",
     "typescript": "^5.9.3"
   }
