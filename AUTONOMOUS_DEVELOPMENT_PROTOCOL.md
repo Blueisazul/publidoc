@@ -1,7 +1,7 @@
 # AUTONOMOUS_DEVELOPMENT_PROTOCOL.md — Protocolo Permanente de Desarrollo Autónomo
 
 **Proyecto:** Public Document Hub (`Blueisazul/publidoc`)  
-**Versión:** 1.0 (establecida en el bloque PD-02)  
+**Versión:** 1.1 (actualizada en el bloque PD-06)  
 **Modelo operativo:** Dirección estratégica (OpenAI + Propietario) · Ejecución autónoma (Antigravity App)  
 **Filosofía:** OSS First · Bajo coste · Portabilidad · Estático puro · Cero mutaciones de contenido real  
 
@@ -50,6 +50,7 @@ Antes de instalar cualquier dependencia npm:
 6. Evaluar impacto en bundle cliente (preferir dependencias build-time con 0 bytes en cliente) y en tiempo de compilación.
 7. Ejecutar `npm audit` tras la instalación y documentar la decisión (nombre, versión, licencia, motivo) en el informe del bloque.
 8. Conservar siempre los avisos de licencia de terceros cuando corresponda.
+9. **Política ante vulnerabilidades transitivas:** Nunca ejecutar `npm audit fix --force` ni forzar `overrides` incompatibles sin verificación completa. Si una vulnerabilidad transitiva no tiene parche upstream compatible, documentar cadena exacta, severidad, exposición real (build-time y runtime), mitigaciones y seguimiento para el siguiente bloque sin minimizar el riesgo.
 
 ---
 
@@ -88,10 +89,10 @@ Antes de instalar cualquier dependencia npm:
 
 ---
 
-## 8. Gestión de Despliegues y Datos Reales
+## 8. Gestión de Despliegues, Publicación Controlada y Datos Reales
 
-- Los despliegues a producción ocurren mediante integración con `main` (Vercel y, mientras permanezca activo, GitHub Pages).
-- Ningún bloque autónomo despliega directamente a producción sin validación local completa, revisión del diff y autorización de publicación.
+- Los despliegues a producción ocurren mediante integración con `main` (Vercel en `/` y, mientras permanezca activo, GitHub Pages en `/publidoc/`). Todo cambio de rutas, scripts, CSP o descubrimiento debe validarse en ambos `BASE_PATH` antes de publicar.
+- **Publicación controlada:** Ningún bloque autónomo ejecuta `git push` a `main` ni despliega a producción sin autorización explícita vigente para esa publicación. Tras una publicación autorizada, es obligatorio verificar ambos dominios públicos por HTTP de solo lectura y documentar un procedimiento de rollback (`git revert` sin `force push` + promoción previa en Vercel).
 - Los documentos reales en `src/content/docs/` y `src/content/categories/` son datos del usuario y se tratan como **solo lectura** durante el desarrollo de código.
 
 ---
