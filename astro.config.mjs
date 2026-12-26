@@ -1,4 +1,36 @@
 import { defineConfig } from 'astro/config';
+import { satteri } from '@astrojs/markdown-satteri';
+import { sanitize, defaultSchema } from 'hast-util-sanitize';
+
+const sanitizeSchema = {
+  ...defaultSchema,
+  protocols: {
+    ...defaultSchema.protocols,
+    href: ['http', 'https', 'mailto'],
+    src: ['http', 'https'],
+  },
+  attributes: {
+    ...defaultSchema.attributes,
+    pre: [...(defaultSchema.attributes?.pre || []), 'className'],
+    code: [...(defaultSchema.attributes?.code || []), 'className'],
+    span: [...(defaultSchema.attributes?.span || []), 'className'],
+  },
+};
+
+function createSanitizeHastPlugin() {
+  return {
+    name: 'publidoc-sanitize-html',
+    raw(node, ctx) {
+      ctx.removeNode(node);
+    },
+    after(root, ctx) {
+      const sanitized = sanitize(root, sanitizeSchema);
+      if (sanitized && sanitized.type === 'root') {
+        ctx.replaceNode(root, sanitized);
+      }
+    },
+  };
+}
 
 function resolveSiteUrl() {
   // 1. Variable explícita SITE_URL
@@ -35,7 +67,12 @@ export default defineConfig({
   site: resolveSiteUrl(),
   base: process.env.BASE_PATH || '/',
   trailingSlash: 'ignore',
+  markdown: {
+    processor: satteri({
+      hastPlugins: [createSanitizeHastPlugin()],
+    }),
+  },
   build: {
-    format: 'directory'
-  }
+    format: 'directory',
+  },
 });

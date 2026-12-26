@@ -9,10 +9,11 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "test": "node tests/phase2-validation.test.mjs && node tests/phase3-sveltia-lifecycle.test.mjs && node tests/phase5-categories.test.mjs",
+    "test": "node tests/phase2-validation.test.mjs && node tests/phase3-sveltia-lifecycle.test.mjs && node tests/phase5-categories.test.mjs && node tests/security-and-discovery.test.mjs",
     "test:phase2": "node tests/phase2-validation.test.mjs",
     "test:phase3": "node tests/phase3-sveltia-lifecycle.test.mjs",
-    "test:phase5": "node tests/phase5-categories.test.mjs"
+    "test:phase5": "node tests/phase5-categories.test.mjs",
+    "test:security": "node tests/security-and-discovery.test.mjs"
   },
   "keywords": [
     "documentation",
@@ -25,6 +26,7 @@
   "license": "MIT",
   "dependencies": {
     "astro": "^7.4.12",
+    "hast-util-sanitize": "^5.0.2",
     "typescript": "^5.9.3"
   }
 }
