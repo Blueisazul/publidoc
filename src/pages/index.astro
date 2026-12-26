@@ -53,12 +53,18 @@ if (uncategorizedDocs.length > 0) {
   });
 }
 
-const baseUrl = import.meta.env.BASE_URL.endsWith('/') 
-  ? import.meta.env.BASE_URL 
+const baseUrl = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
 
 const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, '') : '';
 const homeUrl = `${siteUrl}${baseUrl}`;
+
+const dateFormatter = new Intl.DateTimeFormat('es-ES', {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+});
 ---
 
 <!doctype html>
@@ -66,6 +72,10 @@ const homeUrl = `${siteUrl}${baseUrl}`;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
     <link rel="icon" type="image/svg+xml" href={`${baseUrl}favicon.svg`} />
     <title>Biblioteca Pública — Public Document Hub</title>
     <meta name="description" content="Centro de documentación pública accesible para personas y agentes de Inteligencia Artificial." />
@@ -75,6 +85,38 @@ const homeUrl = `${siteUrl}${baseUrl}`;
     <meta property="og:type" content="website" />
     <meta property="og:url" content={homeUrl} />
     <style>
+      .search-box {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+      }
+
+      .search-input {
+        flex: 1 1 240px;
+        min-width: 0;
+        padding: 0.6rem 0.9rem;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--surface-color);
+        color: var(--text-main);
+        font-size: 0.95rem;
+        font-family: var(--font-sans);
+      }
+
+      .search-input:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+        border-color: var(--primary);
+      }
+
+      .search-status {
+        margin-top: 0.5rem;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        min-height: 1.2rem;
+      }
+
       .filter-btn {
         display: inline-flex;
         align-items: center;
@@ -120,6 +162,17 @@ const homeUrl = `${siteUrl}${baseUrl}`;
         font-weight: 600;
       }
 
+      .orphan-badge {
+        display: inline-block;
+        font-size: 0.75rem;
+        padding: 0.15rem 0.55rem;
+        border-radius: 9999px;
+        background: var(--code-bg);
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
+        margin-top: 0.5rem;
+      }
+
       .category-header {
         margin-bottom: 1.25rem;
         border-bottom: 2px solid var(--border-color);
@@ -140,6 +193,18 @@ const homeUrl = `${siteUrl}${baseUrl}`;
       .admin-link:hover {
         color: var(--primary);
         border-color: var(--primary);
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
       }
     </style>
   </head>
@@ -172,8 +237,27 @@ const homeUrl = `${siteUrl}${baseUrl}`;
       <section style="margin-bottom: 2rem;">
         <h1>Biblioteca de Documentos</h1>
         <p style="color: var(--text-muted); font-size: 1.1rem;">
-          Explora la colección de documentos técnicos y funcionales publicados. Cada documento cuenta con una URL pública permanente y acceso al contenido Markdown íntegro para personas y agentes de Inteligencia Artificial (como ChatGPT).
+          Explora la colección de documentos técnicos y funcionales publicados. Cada documento cuenta con una URL pública permanente y acceso al contenido Markdown íntegro para personas y agentes de Inteligencia Artificial.
         </p>
+      </section>
+
+      <!-- Búsqueda instantánea ligera (JS vanilla sobre el DOM estático) -->
+      <section style="margin-bottom: 1.5rem;" role="search" aria-label="Buscar documentos">
+        <label for="doc-search" class="sr-only">Buscar documentos por título, descripción o categoría</label>
+        <div class="search-box">
+          <input
+            type="search"
+            id="doc-search"
+            class="search-input"
+            placeholder="Buscar por título, descripción o categoría... (pulsa / para enfocar)"
+            autocomplete="off"
+            aria-controls="documents-container"
+          />
+          <button type="button" id="btn-clear-search" class="btn btn-outline" hidden>
+            Limpiar búsqueda
+          </button>
+        </div>
+        <p id="search-status" class="search-status" role="status" aria-live="polite"></p>
       </section>
 
       <!-- Barra de Filtros por Categoría -->
@@ -207,6 +291,18 @@ const homeUrl = `${siteUrl}${baseUrl}`;
               </button>
             );
           })}
+          {uncategorizedDocs.length > 0 && (
+            <button
+              type="button"
+              class="filter-btn"
+              data-category="uncategorized"
+              role="tab"
+              aria-selected="false"
+              aria-controls="group-uncategorized"
+            >
+              Otros documentos <span class="badge">{uncategorizedDocs.length}</span>
+            </button>
+          )}
         </div>
       </section>
 
@@ -220,7 +316,7 @@ const homeUrl = `${siteUrl}${baseUrl}`;
                 <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem;">
                   <h3 style="margin: 0; font-size: 1.35rem; display: inline-flex; align-items: center; gap: 0.5rem;">
                     📁 {cat.data.name}
-                    <span class="badge" style="font-size: 0.75rem;">{catDocs.length}</span>
+                    <span class="badge group-count-badge" style="font-size: 0.75rem;">{catDocs.length}</span>
                   </h3>
                 </div>
                 {cat.data.description && (
@@ -239,14 +335,16 @@ const homeUrl = `${siteUrl}${baseUrl}`;
                   {catDocs.map((doc) => {
                     const docUrl = `${baseUrl}d/${doc.id}/`;
                     const rawUrl = `${baseUrl}d/${doc.id}/raw.md`;
-                    const formattedDate = new Intl.DateTimeFormat('es-ES', {
-                      year: 'numeric',
-                      month: 'short',
-                      day: 'numeric',
-                    }).format(doc.data.updatedAt);
+                    const formattedDate = dateFormatter.format(doc.data.updatedAt);
 
                     return (
-                      <article class="card">
+                      <article
+                        class="card doc-card"
+                        data-title={doc.data.title}
+                        data-description={doc.data.description || ''}
+                        data-category-name={cat.data.name}
+                        data-category-id={cat.id}
+                      >
                         <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem;">
                           <h4 style="margin: 0; font-size: 1.25rem; border: none; padding: 0;">
                             <a href={docUrl} style="color: var(--text-main); text-decoration: none;">
@@ -281,26 +379,53 @@ const homeUrl = `${siteUrl}${baseUrl}`;
           );
         })}
 
-        <!-- Grupo para documentos huérfanos si existiera alguno -->
+        <!-- Grupo para documentos huérfanos (categoría eliminada o inexistente) -->
         {uncategorizedDocs.length > 0 && (
           <div class="category-group" id="group-uncategorized" data-category-id="uncategorized" style="margin-bottom: 2.5rem;">
             <div class="category-header">
               <h3 style="margin: 0; font-size: 1.35rem; display: inline-flex; align-items: center; gap: 0.5rem;">
                 📁 Otros documentos
-                <span class="badge" style="font-size: 0.75rem;">{uncategorizedDocs.length}</span>
+                <span class="badge group-count-badge" style="font-size: 0.75rem;">{uncategorizedDocs.length}</span>
               </h3>
+              <p style="margin: 0.35rem 0 0 0; font-size: 0.875rem; color: var(--text-muted);">
+                Documentos cuya categoría asignada no existe actualmente en la colección de categorías.
+              </p>
             </div>
             <div class="doc-list">
               {uncategorizedDocs.map((doc) => {
                 const docUrl = `${baseUrl}d/${doc.id}/`;
                 const rawUrl = `${baseUrl}d/${doc.id}/raw.md`;
+                const formattedDate = dateFormatter.format(doc.data.updatedAt);
+
                 return (
-                  <article class="card">
-                    <h4 style="margin: 0; font-size: 1.25rem;">
-                      <a href={docUrl} style="color: var(--text-main); text-decoration: none;">
-                        {doc.data.title}
-                      </a>
-                    </h4>
+                  <article
+                    class="card doc-card"
+                    data-title={doc.data.title}
+                    data-description={doc.data.description || ''}
+                    data-category-name={`Otros documentos ${doc.data.category}`}
+                    data-category-id="uncategorized"
+                  >
+                    <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem;">
+                      <h4 style="margin: 0; font-size: 1.25rem; border: none; padding: 0;">
+                        <a href={docUrl} style="color: var(--text-main); text-decoration: none;">
+                          {doc.data.title}
+                        </a>
+                      </h4>
+                      <span style="font-size: 0.8rem; color: var(--text-muted);">
+                        Actualizado: {formattedDate}
+                      </span>
+                    </div>
+
+                    {doc.data.description && (
+                      <p style="color: var(--text-muted); margin: 0.75rem 0 0.5rem 0; font-size: 0.95rem;">
+                        {doc.data.description}
+                      </p>
+                    )}
+
+                    <div>
+                      <span class="orphan-badge">Categoría sin asignar en catálogo: {doc.data.category}</span>
+                    </div>
+
                     <div class="action-group" style="margin-top: 1rem; margin-bottom: 0;">
                       <a href={docUrl} class="btn btn-primary" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;">
                         Leer documento →
@@ -315,6 +440,16 @@ const homeUrl = `${siteUrl}${baseUrl}`;
             </div>
           </div>
         )}
+
+        <!-- Estado vacío cuando la búsqueda no arroja coincidencias -->
+        <div id="search-empty-state" class="card" style="text-align: center; padding: 2.5rem 1rem;" hidden>
+          <p style="color: var(--text-muted); font-size: 1rem; margin-bottom: 1rem;">
+            No se encontraron documentos que coincidan con tu búsqueda o filtro actual.
+          </p>
+          <button type="button" id="btn-reset-search" class="btn btn-outline">
+            Restablecer búsqueda y filtros
+          </button>
+        </div>
 
         <!-- Estado vacío global si la biblioteca estuviera vacía -->
         {docs.length === 0 && (
@@ -331,36 +466,6 @@ const homeUrl = `${siteUrl}${baseUrl}`;
       <p>Public Document Hub — Documentación estática abierta e impulsada por Astro, Sveltia CMS y GitHub.</p>
     </footer>
 
-    <script is:inline>
-      function setupCategoryFilters() {
-        var filterButtons = document.querySelectorAll('.filter-btn');
-        var categoryGroups = document.querySelectorAll('.category-group');
-
-        filterButtons.forEach(function(btn) {
-          btn.addEventListener('click', function() {
-            var selectedCat = btn.getAttribute('data-category');
-
-            // Actualizar estado activo en los botones
-            filterButtons.forEach(function(b) {
-              var isActive = b === btn;
-              b.classList.toggle('active', isActive);
-              b.setAttribute('aria-selected', isActive ? 'true' : 'false');
-            });
-
-            // Filtrar grupos de categorías en el DOM
-            categoryGroups.forEach(function(group) {
-              var groupId = group.getAttribute('data-category-id');
-              if (selectedCat === 'all' || groupId === selectedCat) {
-                group.style.display = 'block';
-              } else {
-                group.style.display = 'none';
-              }
-            });
-          });
-        });
-      }
-
-      setupCategoryFilters();
-    </script>
+    <script src={`${baseUrl}js/home-filters.js`} defer></script>
   </body>
 </html>
