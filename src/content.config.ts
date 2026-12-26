@@ -15,8 +15,7 @@ const docs = defineCollection({
   schema: z.object({
     title: z.string().trim().min(1, 'El título es obligatorio'),
     description: z.string().optional(),
-    category: z.string().trim().min(1, 'La categoría es obligatoria').default('guias'),
-    tags: z.array(z.string()).default([]),
+    category: z.string().trim().min(1, 'La categoría es obligatoria'),
     createdAt: z.coerce.date(),
     updatedAt: z.coerce.date(),
   }),

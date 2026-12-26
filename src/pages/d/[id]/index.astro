@@ -98,14 +98,6 @@ const formattedUpdatedAt = new Intl.DateTimeFormat('es-ES', {
           <span>🔑 ID: <code>{doc.id}</code></span>
         </div>
 
-        {doc.data.tags && doc.data.tags.length > 0 && (
-          <div class="tag-list" style="margin-bottom: 1.5rem;">
-            {doc.data.tags.map((tag: string) => (
-              <span class="tag">#{tag}</span>
-            ))}
-          </div>
-        )}
-
         <!-- Acciones de copiado y acceso a Markdown -->
         <div class="card" style="margin-bottom: 2rem; background: var(--code-bg);">
           <h3 style="margin-top: 0; font-size: 1rem; margin-bottom: 0.5rem;">Enlaces del documento</h3>
