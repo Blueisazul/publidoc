@@ -13,7 +13,11 @@ export async function getStaticPaths() {
 }
 
 const { doc } = Astro.props;
-const { Content } = await render(doc);
+const { Content, headings } = await render(doc);
+
+const tocHeadings = headings.filter((heading) => heading.depth >= 2 && heading.depth <= 3);
+const showToc = tocHeadings.length >= 2;
+const tocOpenByDefault = tocHeadings.length <= 25;
 
 const categories = await getCollection('categories');
 const categoryObj = categories.find((c) => c.id === doc.data.category);
@@ -67,7 +71,7 @@ const formattedUpdatedAt = new Intl.DateTimeFormat('es-ES', {
     <link rel="alternate" type="text/markdown" href={rawMarkdownUrl} title="Markdown Original" />
   </head>
   <body>
-    <header>
+    <header id="top">
       <a href={baseUrl} class="site-title">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -120,11 +124,33 @@ const formattedUpdatedAt = new Intl.DateTimeFormat('es-ES', {
           </p>
         </div>
 
+        {showToc && (
+          <nav class="toc-nav" aria-label="Tabla de contenidos">
+            <details class="toc-box" open={tocOpenByDefault}>
+              <summary class="toc-summary">
+                📑 Tabla de contenidos ({tocHeadings.length} secciones)
+              </summary>
+              <ol class="toc-list">
+                {tocHeadings.map((heading) => (
+                  <li class={`toc-item toc-depth-${heading.depth}`}>
+                    <a href={`#${heading.slug}`} class="toc-link">{heading.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          </nav>
+        )}
+
         <!-- Contenido renderizado del Markdown -->
         <div class="markdown-body">
           <Content />
         </div>
       </article>
+
+      <nav class="doc-bottom-nav" aria-label="Navegación del documento">
+        <a href="#top" class="btn btn-outline">↑ Volver arriba</a>
+        <a href={baseUrl} class="btn btn-outline">← Volver a la biblioteca</a>
+      </nav>
     </main>
 
     <footer>

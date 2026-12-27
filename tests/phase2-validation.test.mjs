@@ -244,6 +244,122 @@ try {
       assert.deepStrictEqual(invalidLinks, [], `Página ${pageName} con enlaces sin BASE_PATH: ${invalidLinks.join(', ')}`);
     }
   });
+
+  // TEST 11: Tabla de contenidos estática (TOC) y navegación de documentos extensos
+  runTest('11. Tabla de contenidos estática (TOC), anclas de encabezados y navegación superior', () => {
+    const mediumId = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee0';
+    const shortId = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee1';
+    const hugeId = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee2';
+
+    const mediumContent = [
+      '---',
+      'title: "Documento Estructurado"',
+      'category: "general"',
+      'createdAt: 2026-12-27T10:00:00.000Z',
+      'updatedAt: 2026-12-27T10:00:00.000Z',
+      '---',
+      '',
+      '## Introducción general',
+      '',
+      'Texto introductorio.',
+      '',
+      '### Detalles técnicos',
+      '',
+      'Detalle de implementación.',
+      '',
+      '## Arquitectura y seguridad',
+      '',
+      'Explicación de arquitectura.',
+      '',
+      '### Política CSP',
+      '',
+      'Sin scripts inline.',
+      '',
+      '## Conclusión',
+      '',
+      'Cierre del documento.',
+      '',
+    ].join('\n');
+
+    const shortContent = [
+      '---',
+      'title: "Documento Corto"',
+      'category: "general"',
+      'createdAt: 2026-12-27T10:00:00.000Z',
+      'updatedAt: 2026-12-27T10:00:00.000Z',
+      '---',
+      '',
+      '## Única sección',
+      '',
+      'Contenido breve.',
+      '',
+    ].join('\n');
+
+    const hugeSections = Array.from({ length: 28 }, (_, i) => `## Sección ${i + 1}\n\nTexto de prueba ${i + 1}.`).join('\n\n');
+    const hugeContent = [
+      '---',
+      'title: "Documento Muy Extenso"',
+      'category: "general"',
+      'createdAt: 2026-12-27T10:00:00.000Z',
+      'updatedAt: 2026-12-27T10:00:00.000Z',
+      '---',
+      '',
+      hugeSections,
+      '',
+    ].join('\n');
+
+    const tocWs = createIsolatedWorkspace({
+      prefix: 'publidoc-toc-',
+      categories: {
+        general: '---\nname: "General"\norder: 1\n---\n',
+      },
+      docs: {
+        [mediumId]: mediumContent,
+        [shortId]: shortContent,
+        [hugeId]: hugeContent,
+      },
+    });
+
+    try {
+      const distToc = buildWorkspace(tocWs, {
+        siteUrl: 'https://fixture.example',
+        basePath: '/publidoc',
+      });
+      const mediumHtml = fs.readFileSync(path.join(distToc, 'd', mediumId, 'index.html'), 'utf-8');
+      const shortHtml = fs.readFileSync(path.join(distToc, 'd', shortId, 'index.html'), 'utf-8');
+      const hugeHtml = fs.readFileSync(path.join(distToc, 'd', hugeId, 'index.html'), 'utf-8');
+
+      // Caso 1: Documento estructurado (5 secciones h2/h3 -> TOC abierta por defecto y slugs exactos)
+      assert(mediumHtml.includes('<header id="top">'), 'Falta ancla id="top" en el encabezado');
+      assert(mediumHtml.includes('aria-label="Tabla de contenidos"'), 'Falta nav de Tabla de contenidos en documento estructurado');
+      assert(mediumHtml.includes('<details class="toc-box" open>'), 'TOC debe estar abierta por defecto cuando hay <= 25 secciones');
+      assert(mediumHtml.includes('(5 secciones)'), 'Conteo de secciones en TOC incorrecto');
+      assert(mediumHtml.includes('href="#top"'), 'Falta enlace Volver arriba (#top)');
+      assert(mediumHtml.includes('href="/publidoc/"'), 'Navegación inferior debe respetar BASE_PATH=/publidoc');
+
+      const tocSlugs = [...mediumHtml.matchAll(/class="toc-link"[^>]*href="#([^"]+)"|href="#([^"]+)"[^>]*class="toc-link"/g)]
+        .map((m) => m[1] || m[2]);
+      assert.strictEqual(tocSlugs.length, 5, `Se esperaban 5 enlaces TOC, encontrados: ${tocSlugs.length}`);
+      for (const slug of tocSlugs) {
+        assert(
+          mediumHtml.includes(`id="${slug}"`),
+          `El enlace TOC #${slug} no corresponde a ningún encabezado con id="${slug}" en el HTML renderizado`
+        );
+      }
+
+      // Caso 2: Documento corto (< 2 secciones -> sin TOC)
+      assert(!shortHtml.includes('aria-label="Tabla de contenidos"'), 'Documento con < 2 secciones no debe renderizar TOC');
+      assert(shortHtml.includes('href="#top"'), 'Documento corto debe mantener enlace Volver arriba');
+      assert(shortHtml.includes('href="/publidoc/"'), 'Navegación inferior debe respetar BASE_PATH=/publidoc');
+
+      // Caso 3: Documento muy extenso (> 25 secciones -> TOC colapsada por defecto)
+      assert(hugeHtml.includes('aria-label="Tabla de contenidos"'), 'Documento muy extenso debe renderizar TOC');
+      assert(hugeHtml.includes('<details class="toc-box">'), 'TOC con > 25 secciones debe iniciar colapsada (sin atributo open)');
+      assert(hugeHtml.includes('(28 secciones)'), 'Conteo de secciones en TOC incorrecto');
+    } finally {
+      cleanupWorkspace(tocWs);
+    }
+  });
 } finally {
   cleanupWorkspace(fixtureWorkspace);
 }

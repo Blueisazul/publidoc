@@ -66,7 +66,7 @@ Las suites de pruebas (`tests/`) se ejecutan en workspaces temporales aislados (
 | Ruta | Descripción |
 |---|---|
 | `/` | Portada con búsqueda instantánea (título, descripción, categoría) y filtros por categoría |
-| `/d/{uuid}/` | Vista HTML sanitizada del documento con metadatos SEO/OG y botones de copiado |
+| `/d/{uuid}/` | Vista HTML sanitizada del documento con tabla de contenidos estática (para documentos con ≥ 2 secciones `h2`/`h3`), metadatos SEO/OG y botones de copiado |
 | `/d/{uuid}/raw.md` | Archivo Markdown original (`text/markdown; charset=utf-8`), entrega binaria bit-exacta con frontmatter intacto |
 | `/robots.txt` | Reglas de rastreo público (excluye `/admin/`) y referencia al sitemap |
 | `/sitemap.xml` | Índice XML de URLs públicas válidas con `lastmod` |
