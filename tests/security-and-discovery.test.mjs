@@ -60,9 +60,9 @@ const workspace = createIsolatedWorkspace({
 });
 
 try {
-  // Build 1: Escenario Vercel (raíz /)
+  // Build 1: Escenario portable en raíz (/) con dominio genérico
   const distRoot = buildWorkspace(workspace, {
-    siteUrl: 'https://publidoc-2b3m.vercel.app',
+    siteUrl: 'https://docs.example.org',
     basePath: '/',
   });
 
@@ -103,7 +103,7 @@ try {
     assert(rawTxt.includes('<script>window.__xssExecuted'), 'raw.md no conservó el texto fuente íntegro');
   });
 
-  runTest('5. Generación nativa de robots.txt, sitemap.xml y llms.txt en raíz (/)', () => {
+  runTest('5. Generación nativa de robots.txt, sitemap.xml y llms.txt en raíz portable (/)', () => {
     const robots = fs.readFileSync(path.join(distRoot, 'robots.txt'), 'utf-8');
     const sitemap = fs.readFileSync(path.join(distRoot, 'sitemap.xml'), 'utf-8');
     const llms = fs.readFileSync(path.join(distRoot, 'llms.txt'), 'utf-8');
@@ -111,54 +111,75 @@ try {
     assert(robots.includes('User-agent: *'), 'robots.txt sin User-agent');
     assert(robots.includes('Allow: /'), 'robots.txt sin Allow: /');
     assert(robots.includes('Disallow: /admin/'), 'robots.txt no excluye /admin/');
-    assert(robots.includes('Sitemap: https://publidoc-2b3m.vercel.app/sitemap.xml'), 'robots.txt sin Sitemap');
+    assert(robots.includes('Sitemap: https://docs.example.org/sitemap.xml'), 'robots.txt sin Sitemap');
 
     assert(sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>'), 'sitemap.xml inválido');
-    assert(sitemap.includes(`<loc>https://publidoc-2b3m.vercel.app/d/${SECURITY_DOC_ID}/</loc>`), 'sitemap.xml no incluye documento');
+    assert(sitemap.includes(`<loc>https://docs.example.org/d/${SECURITY_DOC_ID}/</loc>`), 'sitemap.xml no incluye documento');
     assert(!sitemap.includes('/admin/'), 'sitemap.xml no debe incluir /admin/');
 
     assert(llms.includes('# Public Document Hub'), 'llms.txt sin título');
-    assert(llms.includes(`https://publidoc-2b3m.vercel.app/d/${SECURITY_DOC_ID}/raw.md`), 'llms.txt no enlaza raw.md');
+    assert(llms.includes(`https://docs.example.org/d/${SECURITY_DOC_ID}/raw.md`), 'llms.txt no enlaza raw.md');
     assert(!llms.includes('/admin/'), 'llms.txt no debe incluir /admin/');
   });
 
-  // Build 2: Escenario GitHub Pages (BASE_PATH=/publidoc)
-  runTest('6. Escenario GitHub Pages (BASE_PATH=/publidoc): sanitización XSS, meta CSP, script externo y descubrimiento', () => {
-    const distSub = buildWorkspace(workspace, {
-      siteUrl: 'https://blueisazul.github.io',
-      basePath: '/publidoc',
-    });
+  // Build 2: Escenario predeterminado oficial (GitHub Pages sin variables de entorno)
+  runTest('6. Build predeterminado (GitHub Pages /publidoc): canonical, sanitización XSS, meta CSP y descubrimiento sin duplicaciones', () => {
+    const distDefault = buildWorkspace(workspace, { useDefaults: true });
 
-    const ghHtml = fs.readFileSync(path.join(distSub, 'd', SECURITY_DOC_ID, 'index.html'), 'utf-8');
+    const homeHtml = fs.readFileSync(path.join(distDefault, 'index.html'), 'utf-8');
+    const ghHtml = fs.readFileSync(path.join(distDefault, 'd', SECURITY_DOC_ID, 'index.html'), 'utf-8');
     const ghBody = extractMarkdownBody(ghHtml);
-    assertCleanMarkdownBody(ghBody, 'fixture-ghpages');
+    assertCleanMarkdownBody(ghBody, 'fixture-ghpages-default');
+    assert(homeHtml.includes('<link rel="canonical" href="https://blueisazul.github.io/publidoc/">'), 'Canonical de portada incorrecto en build predeterminado');
+    assert(ghHtml.includes(`<link rel="canonical" href="https://blueisazul.github.io/publidoc/d/${SECURITY_DOC_ID}/">`), 'Canonical de documento incorrecto en build predeterminado');
     assert(ghHtml.includes('http-equiv="Content-Security-Policy"'), 'Falta meta CSP en build GitHub Pages');
     assert(ghHtml.includes('src="/publidoc/js/doc-actions.js"'), 'Script externo no prefija /publidoc/');
 
-    const robots = fs.readFileSync(path.join(distSub, 'robots.txt'), 'utf-8');
-    const sitemap = fs.readFileSync(path.join(distSub, 'sitemap.xml'), 'utf-8');
-    const llms = fs.readFileSync(path.join(distSub, 'llms.txt'), 'utf-8');
+    const robots = fs.readFileSync(path.join(distDefault, 'robots.txt'), 'utf-8');
+    const sitemap = fs.readFileSync(path.join(distDefault, 'sitemap.xml'), 'utf-8');
+    const llms = fs.readFileSync(path.join(distDefault, 'llms.txt'), 'utf-8');
 
     assert(robots.includes('Allow: /publidoc/'), 'robots.txt no respeta BASE_PATH en Allow');
     assert(robots.includes('Disallow: /publidoc/admin/'), 'robots.txt no respeta BASE_PATH en Disallow');
     assert(robots.includes('Sitemap: https://blueisazul.github.io/publidoc/sitemap.xml'), 'robots.txt no respeta BASE_PATH en Sitemap');
     assert(sitemap.includes(`<loc>https://blueisazul.github.io/publidoc/d/${SECURITY_DOC_ID}/</loc>`), 'sitemap.xml no respeta BASE_PATH');
     assert(llms.includes(`https://blueisazul.github.io/publidoc/d/${SECURITY_DOC_ID}/raw.md`), 'llms.txt no respeta BASE_PATH');
+
+    for (const [label, content] of [['index.html', homeHtml], ['doc.html', ghHtml], ['robots.txt', robots], ['sitemap.xml', sitemap], ['llms.txt', llms]]) {
+      assert(!content.includes('/publidoc/publidoc'), `Duplicación /publidoc/publidoc detectada en ${label}`);
+      assert(!/vercel\.app/i.test(content), `Referencia residual a vercel.app detectada en ${label}`);
+    }
   });
 
-  runTest('7. vercel.json declara cabeceras de seguridad y CSP para /d/(.*)', () => {
-    const vercelConfig = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'vercel.json'), 'utf-8'));
-    assert(Array.isArray(vercelConfig.headers) && vercelConfig.headers.length >= 2, 'vercel.json debe definir headers');
-    const allHeaderKeys = vercelConfig.headers.flatMap((rule) => rule.headers.map((h) => h.key));
-    assert(allHeaderKeys.includes('X-Content-Type-Options'), 'Falta X-Content-Type-Options');
-    assert(allHeaderKeys.includes('X-Frame-Options'), 'Falta X-Frame-Options');
-    assert(allHeaderKeys.includes('Referrer-Policy'), 'Falta Referrer-Policy');
-    assert(allHeaderKeys.includes('Content-Security-Policy'), 'Falta Content-Security-Policy');
+  runTest('7. Regresión PD-10: sin vercel.json ni referencias activas a Vercel en configuración y workflows', () => {
+    assert(!fs.existsSync(path.join(ROOT_DIR, 'vercel.json')), 'vercel.json fue retirado en PD-10 y no debe existir');
+    const activeFiles = [
+      'astro.config.mjs',
+      'package.json',
+      '.github/workflows/ci.yml',
+      '.github/workflows/deploy.yml',
+      'public/admin/index.html',
+      'public/admin/config.yml',
+    ];
+    for (const relPath of activeFiles) {
+      const content = fs.readFileSync(path.join(ROOT_DIR, relPath), 'utf-8');
+      assert(!/vercel\.app|VERCEL_ENV|VERCEL_URL|VERCEL_PROJECT/i.test(content), `Referencia activa a Vercel encontrada en ${relPath}`);
+    }
   });
 
-  runTest('8. Auditoría de dist/ real (si existe): 0 HTML ejecutable en .markdown-body de todos los documentos', () => {
-    const realDistDocs = path.join(ROOT_DIR, 'dist', 'd');
+  runTest('8. Auditoría de dist/ real (si existe): 0 HTML ejecutable y 0 referencias operativas a Vercel', () => {
+    const realDist = path.join(ROOT_DIR, 'dist');
+    const realDistDocs = path.join(realDist, 'd');
     if (!fs.existsSync(realDistDocs)) return;
+
+    for (const fileName of ['index.html', 'robots.txt', 'sitemap.xml', 'llms.txt']) {
+      const filePath = path.join(realDist, fileName);
+      if (!fs.existsSync(filePath)) continue;
+      const content = fs.readFileSync(filePath, 'utf-8');
+      assert(!/publidoc-2b3m\.vercel\.app/i.test(content), `dist/${fileName} contiene referencia al dominio retirado de Vercel`);
+      assert(!content.includes('/publidoc/publidoc'), `dist/${fileName} contiene duplicación /publidoc/publidoc`);
+    }
+
     const dirs = fs.readdirSync(realDistDocs, { withFileTypes: true }).filter((d) => d.isDirectory());
     for (const dir of dirs) {
       const htmlPath = path.join(realDistDocs, dir.name, 'index.html');
@@ -167,7 +188,7 @@ try {
       const body = extractMarkdownBody(html);
       assertCleanMarkdownBody(body, `real-doc-${dir.name}`);
     }
-    console.log(`   ↳ ${dirs.length} documentos compilados en dist/d/ verificados con 0 HTML ejecutable.`);
+    console.log(`   ↳ ${dirs.length} documentos compilados en dist/d/ verificados con 0 HTML ejecutable y 0 refs a Vercel.`);
   });
 } finally {
   cleanupWorkspace(workspace);

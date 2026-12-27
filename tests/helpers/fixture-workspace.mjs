@@ -76,15 +76,23 @@ export function createIsolatedWorkspace({
   return workspace;
 }
 
-export function buildWorkspace(workspace, { siteUrl = 'https://fixture.example', basePath = '/' } = {}) {
+export function buildWorkspace(
+  workspace,
+  { siteUrl = 'https://fixture.example', basePath = '/', useDefaults = false } = {}
+) {
+  const env = { ...process.env };
+  if (useDefaults) {
+    delete env.SITE_URL;
+    delete env.BASE_PATH;
+  } else {
+    env.SITE_URL = siteUrl;
+    env.BASE_PATH = basePath;
+  }
+
   execSync('npm run build', {
     cwd: workspace,
     stdio: 'pipe',
-    env: {
-      ...process.env,
-      SITE_URL: siteUrl,
-      BASE_PATH: basePath,
-    },
+    env,
   });
   return path.join(workspace, 'dist');
 }

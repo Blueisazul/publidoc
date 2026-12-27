@@ -29,7 +29,11 @@ npm ci
 npm run dev
 ```
 
-El servidor de desarrollo se inicia en `http://localhost:4321`.
+El servidor de desarrollo se inicia en `http://localhost:4321/publidoc/` (configuración predeterminada `SITE_URL=https://blueisazul.github.io` y `BASE_PATH=/publidoc`). Para probar en raíz (`/`) o en otro entorno autohospedado, sobrescribe `SITE_URL` y `BASE_PATH`:
+
+```bash
+SITE_URL=http://localhost:4321 BASE_PATH=/ npm run dev
+```
 
 ---
 
@@ -79,18 +83,28 @@ Las suites de pruebas (`tests/`) se ejecutan en workspaces temporales aislados (
 
 - **Sanitización HTML en build-time (`astro.config.mjs`):** Plugin HAST nativo sobre Sätteri + `hast-util-sanitize` (MIT). Elimina `<script>`, `<iframe>`, `<object>`, `<embed>`, `<svg>`, `<style>`, atributos `on*=` y protocolos `javascript:`, `vbscript:` y `data:` en el HTML renderizado, conservando bloques de código escapados y Markdown seguro.
 - **Integridad de `raw.md`:** La sanitización aplica únicamente al HTML; `/d/{uuid}/raw.md` entrega el Markdown original sin alterar. Los consumidores externos que conviertan `raw.md` a HTML deben aplicar su propia sanitización.
-- **Defensa en profundidad (CSP y SRI):**
-  - `<meta http-equiv="Content-Security-Policy">` (`script-src 'self'`, 0 scripts inline) en portada y documentos, efectiva tanto en **GitHub Pages** como en **Vercel**.
-  - Cabeceras HTTP adicionales en `vercel.json` (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `CSP`).
+- **Defensa en profundidad (CSP e integridad local):**
+  - `<meta http-equiv="Content-Security-Policy">` (`script-src 'self'`, 0 scripts inline) en portada y documentos.
   - Autoalojamiento local de Sveltia CMS (`public/admin/vendor/sveltia-cms.js`) con verificación SHA-384 en `npm run cms:verify` y `npm test` (eliminada la dependencia CDN de `unpkg.com`).
+  - Exclusión de `/publidoc/admin/` del rastreo público en `robots.txt` y `<meta name="robots" content="noindex, nofollow">`.
+  - **Limitación conocida de GitHub Pages:** GitHub Pages no permite definir cabeceras HTTP personalizadas (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` ni `frame-ancestors` vía HTTP CSP). La metaetiqueta CSP mitiga la ejecución de scripts no autorizados, pero **no sustituye** cabeceras HTTP como `frame-ancestors` o `X-Frame-Options`; por ello la defensa principal contra XSS recae en la sanitización HAST en build-time y la ausencia total de scripts inline.
 
 ---
 
-## 8. Despliegue, CI/CD y limitaciones del hosting dual
+## 8. Despliegue, CI/CD y reconstrucción (GitHub Pages)
 
-- **CI en Pull Requests (`.github/workflows/ci.yml`):** Ejecuta `npm ci`, `npm test`, `npm run build` y `git diff --check` en cada PR hacia `main` y bajo `workflow_dispatch`, sin duplicar builds en commits editoriales del CMS.
-- **Hosting principal (Vercel):** Despliega automáticamente desde `main` en raíz (`/`) aplicando las cabeceras HTTP de `vercel.json`.
-- **Hosting secundario (GitHub Pages — `.github/workflows/deploy.yml`):** Despliega automáticamente desde `main` bajo `BASE_PATH=/publidoc`. **Limitación:** GitHub Pages no admite cabeceras HTTP personalizadas (`vercel.json` es ignorado), por lo que depende de la sanitización HAST y de `<meta http-equiv="Content-Security-Policy">`.
+- **Hosting oficial único:** **GitHub Pages** (`https://blueisazul.github.io/publidoc/`), desplegado automáticamente desde `main` mediante `.github/workflows/deploy.yml` (`SITE_URL=https://blueisazul.github.io`, `BASE_PATH=/publidoc`). Ver [ADR-001](docs/adr/ADR-001-retiro-vercel-consolidacion-github-pages.md) sobre la retirada de Vercel.
+- **CI en Pull Requests (`.github/workflows/ci.yml`):** Ejecuta `npm ci`, `npm run cms:verify`, `npm test`, `npm run build` y `git diff --check` en cada PR hacia `main` y bajo `workflow_dispatch`, sin duplicar builds en commits editoriales del CMS.
+- **Reconstrucción desde cero:**
+  ```bash
+  git clone https://github.com/Blueisazul/publidoc.git
+  cd publidoc
+  npm ci
+  npm run cms:verify
+  npm test
+  npm run build
+  ```
+  El resultado en `dist/` es estático y portable a cualquier servidor HTTP ajustando `SITE_URL` y `BASE_PATH`.
 
 ---
 
@@ -101,4 +115,4 @@ Las suites de pruebas (`tests/`) se ejecutan en workspaces temporales aislados (
   git revert <commit_sha>
   git push origin main
   ```
-- **Rollback inmediato en Vercel:** Promover el despliegue previo saludable desde el panel de Vercel mientras se aplica el `git revert` en `main`.
+  El push dispara automáticamente `.github/workflows/deploy.yml` y republica el estado anterior en GitHub Pages sin alterar documentos editoriales del CMS.

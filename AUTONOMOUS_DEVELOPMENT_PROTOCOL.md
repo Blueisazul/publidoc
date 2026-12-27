@@ -1,7 +1,7 @@
 # AUTONOMOUS_DEVELOPMENT_PROTOCOL.md — Protocolo Permanente de Desarrollo Autónomo
 
 **Proyecto:** Public Document Hub (`Blueisazul/publidoc`)  
-**Versión:** 2.0 (actualizada en el bloque PD-07 — autorización permanente de publicación ordinaria)
+**Versión:** 2.1 (actualizada en PD-10 — consolidación oficial en GitHub Pages como hosting único)
 **Modelo operativo:** Dirección estratégica (OpenAI + Propietario) · Ejecución autónoma (Antigravity App)  
 **Filosofía:** OSS First · Bajo coste · Portabilidad · Estático puro · Cero mutaciones de contenido real  
 
@@ -19,7 +19,7 @@ El agente autónomo opera bajo el principio de **máxima autonomía técnica den
 
 - Inspeccionar archivos, historial Git, remotos (`git fetch origin`) y comparar contra `origin/main`.
 - Consultar documentación oficial y evaluar librerías OSS.
-- Crear, editar y refactorizar código en `src/`, `tests/`, `astro.config.mjs`, `vercel.json`, `public/admin/index.html`, `package.json` y documentación del proyecto.
+- Crear, editar y refactorizar código en `src/`, `tests/`, `astro.config.mjs`, `public/admin/index.html`, `package.json` y documentación del proyecto.
 - Instalar dependencias OSS necesarias, compatibles y sin telemetría obligatoria (previa evaluación de la Sección 4).
 - Crear fixtures aislados en `tests/fixtures/` y ejecutar pruebas en entornos temporales (`os.tmpdir()`).
 - Ejecutar validaciones secuenciales (`npm ci`, `npm test`, `npm run build`, `npm audit`, `git diff --check`).
@@ -33,8 +33,8 @@ El agente autónomo opera bajo el principio de **máxima autonomía técnica den
 
 - **Nunca** modificar, crear ni eliminar documentos reales (`src/content/docs/`), categorías reales (`src/content/categories/`) o medios subidos (`public/uploads/`), salvo instrucción explícita y directa sobre un archivo concreto.
 - **Nunca** ejecutar `git reset --hard`, `git clean -fd`, `git push --force`, ni reescribir historial remoto.
-- **Nunca** ejecutar `git push` sin haber superado las pruebas secuenciales, el build, la auditoría de `src/content/` y sin un procedimiento de rollback documentado; ni ejecutar `wrangler deploy` ni cambios en paneles de Cloudflare/Vercel/GitHub sin autorización específica.
-- **Nunca** leer, exponer, modificar ni versionar secretos, tokens OAuth, claves API ni variables de Cloudflare/Vercel/GitHub.
+- **Nunca** ejecutar `git push` sin haber superado las pruebas secuenciales, el build, la auditoría de `src/content/` y sin un procedimiento de rollback documentado; ni ejecutar `wrangler deploy` ni cambios en paneles de Cloudflare/GitHub sin autorización específica.
+- **Nunca** leer, exponer, modificar ni versionar secretos, tokens OAuth, claves API ni variables de Cloudflare/GitHub.
 - **Nunca** introducir servicios de pago, APIs comerciales obligatorias ni backends tradicionales sin aprobación expresa.
 - **Nunca** cambiar la arquitectura base (`output: 'static'`, SSOT en Git, paridad binaria de `/d/[id]/raw.md`) sin decisión estratégica aprobada.
 
@@ -92,8 +92,8 @@ Antes de instalar cualquier dependencia npm:
 
 ## 8. Gestión de Despliegues, Publicación Controlada y Datos Reales
 
-- Los despliegues a producción ocurren mediante integración con `main` (Vercel en `/` y, mientras permanezca activo, GitHub Pages en `/publidoc/`). Todo cambio de rutas, scripts, CSP o descubrimiento debe validarse en ambos `BASE_PATH` antes de publicar.
-- **Publicación ordinaria autorizada:** Bajo autorización permanente vigente (PD-07), los activadores `[EJECUTAR_SIGUIENTE_BLOQUE]`, `[CORREGIR_ERRORES]` y `[CONTINUAR_ROADMAP]` pueden ejecutar `git push origin main` ordinario una vez superados todos los criterios de aceptación (validación secuencial aprobada, 0 mutaciones en `src/content/`, 0 regresiones XSS). Tras el `push`, es obligatorio verificar ambos dominios públicos por HTTP de solo lectura y, ante cualquier regresión significativa, ejecutar rollback seguro mediante `git revert` sin `--force` (sin revertir commits editoriales del CMS).
+- Los despliegues a producción ocurren mediante integración con `main` en **GitHub Pages** (`https://blueisazul.github.io/publidoc/`, `BASE_PATH=/publidoc`). Todo cambio de rutas, scripts, CSP o descubrimiento debe validarse en la configuración predeterminada (`/publidoc`) y en modo portable (`/`) antes de publicar.
+- **Publicación ordinaria autorizada:** Bajo autorización permanente vigente (PD-07), los activadores `[EJECUTAR_SIGUIENTE_BLOQUE]`, `[EJECUTAR_BLOQUE_DE_DESARROLLO_AUTONOMO]`, `[CORREGIR_ERRORES]` y `[CONTINUAR_ROADMAP]` pueden ejecutar `git push origin main` ordinario una vez superados todos los criterios de aceptación (validación secuencial aprobada, 0 mutaciones en `src/content/`, 0 regresiones XSS). Tras el `push`, es obligatorio verificar el despliegue público en GitHub Pages por HTTP de solo lectura y, ante cualquier regresión significativa, ejecutar rollback seguro mediante `git revert` sin `--force` (sin revertir commits editoriales del CMS).
 - Los documentos reales en `src/content/docs/` y `src/content/categories/` son datos del usuario y se tratan como **solo lectura** durante el desarrollo de código.
 
 ---
@@ -112,7 +112,7 @@ Antes de instalar cualquier dependencia npm:
 El agente debe detenerse y reportar **(Problema · Evidencia · Riesgo · Alternativas · Recomendación · Decisión exacta requerida)** únicamente cuando:
 1. Sea necesario eliminar o modificar datos reales del usuario.
 2. Exista riesgo de sobrescribir cambios legítimos o conflicto Git ambiguo.
-3. Se requiera `force push`, credenciales, secretos o cambios en infraestructura sensible (Cloudflare/Vercel/GitHub Settings).
+3. Se requiera `force push`, credenciales, secretos o cambios en infraestructura sensible (Cloudflare/GitHub Settings).
 4. Una solución implique costes económicos, servicios de pago o nuevas dependencias operativas externas obligatorias.
 5. Exista una decisión arquitectónica mayor fuera del alcance o una vulnerabilidad cuya mitigación requiera decisión estratégica.
 6. Un bloqueo externo no pueda resolverse con las herramientas disponibles.

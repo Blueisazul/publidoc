@@ -32,40 +32,44 @@ function createSanitizeHastPlugin() {
   };
 }
 
-function resolveSiteUrl() {
-  // 1. Variable explícita SITE_URL
-  if (process.env.SITE_URL) {
-    const raw = process.env.SITE_URL.trim().replace(/\/$/, '');
-    return raw.startsWith('http://') || raw.startsWith('https://') ? raw : `https://${raw}`;
+function resolveBasePath() {
+  const raw = process.env.BASE_PATH;
+  if (!raw || !raw.trim()) {
+    return '/publidoc';
   }
-
-  // 2. Entorno de producción en Vercel
-  if (process.env.VERCEL_ENV === 'production') {
-    if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
-      return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim().replace(/\/$/, '')}`;
-    }
-    return 'https://publidoc-2b3m.vercel.app';
+  const trimmed = raw.trim();
+  if (trimmed === '/') {
+    return '/';
   }
-
-  // 3. Entorno de Vista Previa (Preview) en Vercel
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL.trim().replace(/\/$/, '')}`;
-  }
-
-  // 4. Compilación de producción estándar (CI o npm run build local)
-  if (process.env.NODE_ENV === 'production' && !process.env.ASTRO_DEV) {
-    return 'https://publidoc-2b3m.vercel.app';
-  }
-
-  // 5. Entorno de desarrollo local (Astro dev corre sobre HTTP en puerto 4321)
-  return 'http://localhost:4321';
+  const withLeadingSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return withLeadingSlash.replace(/\/+$/, '');
 }
+
+function resolveSiteUrl(basePath) {
+  const rawInput = process.env.SITE_URL && process.env.SITE_URL.trim()
+    ? process.env.SITE_URL.trim()
+    : 'https://blueisazul.github.io';
+
+  const normalized = (rawInput.startsWith('http://') || rawInput.startsWith('https://')
+    ? rawInput
+    : `https://${rawInput}`).replace(/\/+$/, '');
+
+  // Evita duplicaciones como /publidoc/publidoc/ si SITE_URL incluye el mismo BASE_PATH
+  if (basePath !== '/' && normalized.endsWith(basePath)) {
+    return normalized.slice(0, -basePath.length);
+  }
+
+  return normalized;
+}
+
+const resolvedBasePath = resolveBasePath();
+const resolvedSiteUrl = resolveSiteUrl(resolvedBasePath);
 
 // https://astro.build/config
 export default defineConfig({
   output: 'static',
-  site: resolveSiteUrl(),
-  base: process.env.BASE_PATH || '/',
+  site: resolvedSiteUrl,
+  base: resolvedBasePath,
   trailingSlash: 'ignore',
   markdown: {
     processor: satteri({

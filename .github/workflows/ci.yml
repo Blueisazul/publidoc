@@ -29,6 +29,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify self-hosted Sveltia CMS integrity
+        run: npm run cms:verify
+
       - name: Run automated tests (functional, CMS, XSS & discovery)
         run: npm test
 
