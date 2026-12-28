@@ -47,6 +47,7 @@ export const GET: APIRoute = async ({ site }) => {
     '> Public static Markdown documentation hub. Every document is published with a stable UUID v4 URL and a verbatim raw Markdown endpoint (`/d/{uuid}/raw.md`) suitable for standard HTTP clients and AI tools.',
     '',
     `- Home: ${siteUrl}${baseUrl}`,
+    `- Catalog JSON: ${siteUrl}${baseUrl}index.json`,
     `- Sitemap: ${siteUrl}${baseUrl}sitemap.xml`,
     `- Total documents: ${docs.length}`,
     '',

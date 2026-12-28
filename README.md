@@ -69,12 +69,13 @@ Las suites de pruebas (`tests/`) se ejecutan en workspaces temporales aislados (
 
 | Ruta | Descripción |
 |---|---|
-| `/` | Portada con búsqueda instantánea (título, descripción, categoría) y filtros por categoría |
-| `/d/{uuid}/` | Vista HTML sanitizada del documento con tabla de contenidos estática (para documentos con ≥ 2 secciones `h2`/`h3`), metadatos SEO/OG y botones de copiado |
+| `/` | Portada con búsqueda instantánea, filtros por categoría y acciones por tarjeta (`Leer documento`, `Ver Markdown (raw)` y `Descargar .md`) |
+| `/d/{uuid}/` | Vista HTML sanitizada del documento con tabla de contenidos estática (para documentos con ≥ 2 secciones `h2`/`h3`), descarga `.md`, metadatos SEO/OG y botones de copiado |
 | `/d/{uuid}/raw.md` | Archivo Markdown original (`text/markdown; charset=utf-8`), entrega binaria bit-exacta con frontmatter intacto |
-| `/robots.txt` | Reglas de rastreo público (excluye `/admin/`) y referencia al sitemap |
+| `/index.json` | Catálogo JSON estático y determinista (`schemaVersion: "1.0"`) con metadatos y URLs canónicas para clientes HTTP y agentes de IA |
+| `/robots.txt` | Reglas de rastreo público (excluye `/publidoc/admin/`) y referencia al sitemap |
 | `/sitemap.xml` | Índice XML de URLs públicas válidas con `lastmod` |
-| `/llms.txt` | Índice Markdown ligero para clientes HTTP y agentes de IA |
+| `/llms.txt` | Índice Markdown ligero para clientes HTTP y agentes de IA (con enlace a `/index.json`) |
 | `/admin/` | Panel administrativo Sveltia CMS (`noindex, nofollow`) |
 
 ---

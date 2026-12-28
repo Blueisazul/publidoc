@@ -177,6 +177,33 @@ li {
   transition: all 0.15s ease;
 }
 
+.btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.btn-sm {
+  font-size: 0.8rem;
+  padding: 0.4rem 0.8rem;
+}
+
+.doc-card-actions {
+  margin-top: 1rem;
+  margin-bottom: 0;
+  gap: 0.5rem;
+}
+
+@media (max-width: 520px) {
+  .doc-card-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .doc-card-actions .btn {
+    justify-content: center;
+  }
+}
+
 .btn-primary {
   background: var(--primary);
   color: #ffffff;

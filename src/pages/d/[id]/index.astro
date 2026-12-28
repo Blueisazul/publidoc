@@ -112,6 +112,15 @@ const formattedUpdatedAt = new Intl.DateTimeFormat('es-ES', {
             <a href={relativeRawPath} target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="raw-link" data-raw-url={rawMarkdownUrl}>
               📄 Ver Markdown original
             </a>
+            <a
+              href={relativeRawPath}
+              download={`${doc.id}.md`}
+              class="btn btn-outline"
+              id="btn-download-md"
+              aria-label={`Descargar ${doc.data.title} en formato Markdown (${doc.id}.md)`}
+            >
+              ↓ Descargar .md
+            </a>
             <button type="button" class="btn btn-outline" id="btn-copy-url" data-url={publicPageUrl} data-relative={relativeDocPath}>
               🔗 Copiar enlace público
             </button>

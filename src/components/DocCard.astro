@@ -1,0 +1,73 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  doc: CollectionEntry<'docs'>;
+  baseUrl: string;
+  formattedDate: string;
+  categoryName: string;
+  categoryId: string;
+  orphanCategory?: string;
+}
+
+const {
+  doc,
+  baseUrl,
+  formattedDate,
+  categoryName,
+  categoryId,
+  orphanCategory,
+} = Astro.props;
+
+const docUrl = `${baseUrl}d/${doc.id}/`;
+const rawUrl = `${baseUrl}d/${doc.id}/raw.md`;
+const downloadFilename = `${doc.id}.md`;
+---
+
+<article
+  class="card doc-card"
+  data-title={doc.data.title}
+  data-description={doc.data.description || ''}
+  data-category-name={categoryName}
+  data-category-id={categoryId}
+>
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem;">
+    <h4 style="margin: 0; font-size: 1.25rem; border: none; padding: 0;">
+      <a href={docUrl} style="color: var(--text-main); text-decoration: none;">
+        {doc.data.title}
+      </a>
+    </h4>
+    <span style="font-size: 0.8rem; color: var(--text-muted);">
+      Actualizado: {formattedDate}
+    </span>
+  </div>
+
+  {doc.data.description && (
+    <p style="color: var(--text-muted); margin: 0.75rem 0 0.5rem 0; font-size: 0.95rem;">
+      {doc.data.description}
+    </p>
+  )}
+
+  {orphanCategory && (
+    <div>
+      <span class="orphan-badge">Categoría sin asignar en catálogo: {orphanCategory}</span>
+    </div>
+  )}
+
+  <div class="action-group doc-card-actions">
+    <a href={docUrl} class="btn btn-primary btn-sm">
+      Leer documento →
+    </a>
+    <a href={rawUrl} target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+      Ver Markdown (raw)
+    </a>
+    <a
+      href={rawUrl}
+      download={downloadFilename}
+      class="btn btn-outline btn-sm"
+      aria-label={`Descargar ${doc.data.title} en formato Markdown (${downloadFilename})`}
+    >
+      ↓ Descargar .md
+    </a>
+  </div>
+</article>

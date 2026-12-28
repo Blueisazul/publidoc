@@ -33,6 +33,9 @@ export function createIsolatedWorkspace({
 
   fs.cpSync(path.join(ROOT_DIR, 'src', 'pages'), path.join(workspace, 'src', 'pages'), { recursive: true });
   fs.cpSync(path.join(ROOT_DIR, 'src', 'styles'), path.join(workspace, 'src', 'styles'), { recursive: true });
+  if (fs.existsSync(path.join(ROOT_DIR, 'src', 'components'))) {
+    fs.cpSync(path.join(ROOT_DIR, 'src', 'components'), path.join(workspace, 'src', 'components'), { recursive: true });
+  }
   fs.mkdirSync(path.join(workspace, 'src', 'content', 'docs'), { recursive: true });
   fs.mkdirSync(path.join(workspace, 'src', 'content', 'categories'), { recursive: true });
   fs.copyFileSync(

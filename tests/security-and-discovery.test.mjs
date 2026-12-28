@@ -143,11 +143,56 @@ try {
     assert(robots.includes('Disallow: /publidoc/admin/'), 'robots.txt no respeta BASE_PATH en Disallow');
     assert(robots.includes('Sitemap: https://blueisazul.github.io/publidoc/sitemap.xml'), 'robots.txt no respeta BASE_PATH en Sitemap');
     assert(sitemap.includes(`<loc>https://blueisazul.github.io/publidoc/d/${SECURITY_DOC_ID}/</loc>`), 'sitemap.xml no respeta BASE_PATH');
+    assert(llms.includes('Allow') === false);
+    assert(llms.includes('# Public Document Hub'), 'llms.txt sin título');
+    assert(llms.includes('Catalog JSON: https://blueisazul.github.io/publidoc/index.json'), 'llms.txt no enlaza index.json');
     assert(llms.includes(`https://blueisazul.github.io/publidoc/d/${SECURITY_DOC_ID}/raw.md`), 'llms.txt no respeta BASE_PATH');
 
-    for (const [label, content] of [['index.html', homeHtml], ['doc.html', ghHtml], ['robots.txt', robots], ['sitemap.xml', sitemap], ['llms.txt', llms]]) {
+    const indexJsonRaw = fs.readFileSync(path.join(distDefault, 'index.json'), 'utf-8');
+    const catalog = JSON.parse(indexJsonRaw);
+    assert.strictEqual(catalog.schemaVersion, '1.0', 'schemaVersion de index.json debe ser 1.0');
+    assert.strictEqual(catalog.siteUrl, 'https://blueisazul.github.io/publidoc/', 'siteUrl de index.json incorrecto');
+    assert(!('generatedAt' in catalog), 'index.json debe omitir generatedAt para garantizar reproducibilidad bit a bit');
+    assert.strictEqual(catalog.totalDocuments, catalog.documents.length, 'totalDocuments no coincide con documents.length');
+    assert(catalog.documents.length >= 1, 'index.json no contiene documentos');
+
+    const ids = new Set();
+    for (const doc of catalog.documents) {
+      assert(!ids.has(doc.id), `UUID duplicado en index.json: ${doc.id}`);
+      ids.add(doc.id);
+      assert(doc.htmlUrl === `https://blueisazul.github.io/publidoc/d/${doc.id}/`, `htmlUrl inválido: ${doc.htmlUrl}`);
+      assert(doc.rawUrl === `https://blueisazul.github.io/publidoc/d/${doc.id}/raw.md`, `rawUrl inválido: ${doc.rawUrl}`);
+      assert(doc.description === null || typeof doc.description === 'string', 'description debe ser string o null');
+      assert(!('body' in doc) && !('content' in doc), 'index.json no debe exponer el cuerpo del documento');
+    }
+
+    // Verificar orden determinista (updatedAt desc, desempate por id asc)
+    for (let i = 1; i < catalog.documents.length; i++) {
+      const prev = catalog.documents[i - 1];
+      const curr = catalog.documents[i];
+      const prevTime = new Date(prev.updatedAt || prev.createdAt).getTime();
+      const currTime = new Date(curr.updatedAt || curr.createdAt).getTime();
+      assert(
+        prevTime > currTime || (prevTime === currTime && prev.id.localeCompare(curr.id, 'en') <= 0),
+        `Orden no determinista en index.json entre ${prev.id} y ${curr.id}`
+      );
+    }
+
+    // Verificar acción Descargar .md en tarjeta de portada y en página individual + paridad binaria
+    assert(homeHtml.includes(`href="/publidoc/d/${SECURITY_DOC_ID}/raw.md"`), 'Portada sin enlace raw.md');
+    assert(homeHtml.includes(`download="${SECURITY_DOC_ID}.md"`), 'Portada sin atributo download="{uuid}.md"');
+    assert(homeHtml.includes('↓ Descargar .md'), 'Portada sin botón Descargar .md');
+    assert(homeHtml.includes('Leer documento →') && homeHtml.includes('Ver Markdown (raw)'), 'Se perdieron acciones existentes en portada');
+    assert(ghHtml.includes(`id="btn-download-md"`), 'Página de documento sin botón #btn-download-md');
+    assert(ghHtml.includes(`download="${SECURITY_DOC_ID}.md"`), 'Página de documento sin atributo download="{uuid}.md"');
+
+    const downloadTargetBuf = fs.readFileSync(path.join(distDefault, 'd', SECURITY_DOC_ID, 'raw.md'));
+    assert.strictEqual(Buffer.compare(securitySourceBuf, downloadTargetBuf), 0, 'El archivo destino de descarga no coincide bit a bit con el fuente');
+
+    for (const [label, content] of [['index.html', homeHtml], ['doc.html', ghHtml], ['robots.txt', robots], ['sitemap.xml', sitemap], ['llms.txt', llms], ['index.json', indexJsonRaw]]) {
       assert(!content.includes('/publidoc/publidoc'), `Duplicación /publidoc/publidoc detectada en ${label}`);
       assert(!/vercel\.app/i.test(content), `Referencia residual a vercel.app detectada en ${label}`);
+      assert(!content.includes('src/content/'), `Ruta interna expuesta en ${label}`);
     }
   });
 
@@ -167,17 +212,26 @@ try {
     }
   });
 
-  runTest('8. Auditoría de dist/ real (si existe): 0 HTML ejecutable y 0 referencias operativas a Vercel', () => {
+  runTest('8. Auditoría de dist/ real (si existe): 0 HTML ejecutable, consistencia de index.json y 0 referencias a Vercel', () => {
     const realDist = path.join(ROOT_DIR, 'dist');
     const realDistDocs = path.join(realDist, 'd');
     if (!fs.existsSync(realDistDocs)) return;
 
-    for (const fileName of ['index.html', 'robots.txt', 'sitemap.xml', 'llms.txt']) {
+    for (const fileName of ['index.html', 'robots.txt', 'sitemap.xml', 'llms.txt', 'index.json']) {
       const filePath = path.join(realDist, fileName);
       if (!fs.existsSync(filePath)) continue;
       const content = fs.readFileSync(filePath, 'utf-8');
       assert(!/publidoc-2b3m\.vercel\.app/i.test(content), `dist/${fileName} contiene referencia al dominio retirado de Vercel`);
       assert(!content.includes('/publidoc/publidoc'), `dist/${fileName} contiene duplicación /publidoc/publidoc`);
+    }
+
+    const realDocsDir = path.join(ROOT_DIR, 'src', 'content', 'docs');
+    const realDocIds = fs.readdirSync(realDocsDir).filter((f) => f.endsWith('.md')).map((f) => path.basename(f, '.md'));
+    const realIndexJsonPath = path.join(realDist, 'index.json');
+    if (fs.existsSync(realIndexJsonPath)) {
+      const realCatalog = JSON.parse(fs.readFileSync(realIndexJsonPath, 'utf-8'));
+      assert.strictEqual(realCatalog.totalDocuments, realDocIds.length, `dist/index.json (${realCatalog.totalDocuments}) no coincide con src/content/docs (${realDocIds.length})`);
+      assert(!realCatalog.documents.some((d) => d.id === SECURITY_DOC_ID), 'dist/index.json contiene un fixture de pruebas');
     }
 
     const dirs = fs.readdirSync(realDistDocs, { withFileTypes: true }).filter((d) => d.isDirectory());
@@ -188,7 +242,7 @@ try {
       const body = extractMarkdownBody(html);
       assertCleanMarkdownBody(body, `real-doc-${dir.name}`);
     }
-    console.log(`   ↳ ${dirs.length} documentos compilados en dist/d/ verificados con 0 HTML ejecutable y 0 refs a Vercel.`);
+    console.log(`   ↳ ${dirs.length} documentos compilados en dist/d/ y dist/index.json verificados con 0 HTML ejecutable y 0 refs a Vercel.`);
   });
 } finally {
   cleanupWorkspace(workspace);
